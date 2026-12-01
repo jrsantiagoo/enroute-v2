@@ -47,7 +47,7 @@ describe("getAuditLog", () => {
 
     // Issue #5: edits name the field and show old and new values, e.g. "Edited Assigned Driver: Juan Dela Cruz → Maria Santos".
     // Drivers have no name column, so the driver ID stands in for the name.
-    it.fails("17-2 records the old and new value of an edit in plain language", async () => {
+    it("17-2 records the old and new value of an edit in plain language", async () => {
         prisma.audit_log.findMany.mockResolvedValue([
             {
                 id: 2n,

@@ -52,9 +52,18 @@ function findManyHonoringWhere(rows) {
             if (!where) return true;
             if (where.actor_id && r.actor_id !== where.actor_id) return false;
             if (where.action && r.action !== where.action) return false;
-            if (where.table_name && r.table_name !== where.table_name) return false;
-            if (where.created_at?.gte && r.created_at < new Date(where.created_at.gte)) return false;
-            if (where.created_at?.lte && r.created_at > new Date(where.created_at.lte)) return false;
+            if (where.table_name && r.table_name !== where.table_name)
+                return false;
+            if (
+                where.created_at?.gte &&
+                r.created_at < new Date(where.created_at.gte)
+            )
+                return false;
+            if (
+                where.created_at?.lte &&
+                r.created_at > new Date(where.created_at.lte)
+            )
+                return false;
             return true;
         });
 }
@@ -66,8 +75,18 @@ beforeEach(() => {
         error: null,
     });
     prisma.manager.findMany.mockResolvedValue([
-        { id_: MANAGER_A, firstname: "Ana", lastname: "Reyes", email: "ana@example.com" },
-        { id_: MANAGER_B, firstname: "Ben", lastname: "Cruz", email: "ben@example.com" },
+        {
+            id_: MANAGER_A,
+            firstname: "Ana",
+            lastname: "Reyes",
+            email: "ana@example.com",
+        },
+        {
+            id_: MANAGER_B,
+            firstname: "Ben",
+            lastname: "Cruz",
+            email: "ben@example.com",
+        },
     ]);
 });
 
@@ -75,12 +94,18 @@ describe("GET /api/audit_log", () => {
     it("is mounted and returns entries in the success envelope", async () => {
         prisma.audit_log.findMany.mockResolvedValue([row()]);
 
-        const res = await request(app).get("/api/audit_log").set("Authorization", AUTH_HEADER);
+        const res = await request(app)
+            .get("/api/audit_log")
+            .set("Authorization", AUTH_HEADER);
 
         expect(res.status).toBe(200);
         expect(res.body.success).toBe(true);
         expect(res.body.data).toHaveLength(1);
-        expect(res.body.data[0]).toMatchObject({ id: 1, action: "INSERT", actor: { name: "Ana Reyes" } });
+        expect(res.body.data[0]).toMatchObject({
+            id: 1,
+            action: "INSERT",
+            actor: { name: "Ana Reyes" },
+        });
     });
 
     it("401s without a token", async () => {
@@ -93,7 +118,9 @@ describe("GET /api/audit_log", () => {
     it("17-9 lists entries newest first", async () => {
         prisma.audit_log.findMany.mockResolvedValue([]);
 
-        await request(app).get("/api/audit_log").set("Authorization", AUTH_HEADER);
+        await request(app)
+            .get("/api/audit_log")
+            .set("Authorization", AUTH_HEADER);
 
         expect(prisma.audit_log.findMany).toHaveBeenCalledWith(
             expect.objectContaining({ orderBy: { created_at: "desc" } }),
@@ -101,50 +128,95 @@ describe("GET /api/audit_log", () => {
     });
 
     // Issue #5: the object is shown by type and name/ID, e.g. "Driver: D-01". Drivers have no name column, so the driver ID is used.
-    it.fails("17-3 records archiving a driver as Archived, Driver: <driver ID>", async () => {
+    it("17-3 records archiving a driver as Archived, Driver: <driver ID>", async () => {
         prisma.audit_log.findMany.mockResolvedValue([
             row({
                 table_name: "agent_profile",
                 action: "UPDATE",
                 old_data: { driver_id: "D-01", archived_at: null },
-                new_data: { driver_id: "D-01", archived_at: "2026-11-28T02:00:00Z" },
+                new_data: {
+                    driver_id: "D-01",
+                    archived_at: "2026-11-28T02:00:00Z",
+                },
             }),
         ]);
 
-        const res = await request(app).get("/api/audit_log").set("Authorization", AUTH_HEADER);
+        const res = await request(app)
+            .get("/api/audit_log")
+            .set("Authorization", AUTH_HEADER);
 
         expect(res.body.data[0].details).toMatch(/^Archived/);
         expect(res.body.data[0].details).toContain("Driver: D-01");
     });
 
     // Issue #5: the global log can be filtered by user, action type, object type and date range.
-    it.fails("17-10 filters by user, action, object type and date range", async () => {
-        const match = row({
-            id: 1n,
-            table_name: "agent_profile",
-            action: "UPDATE",
-            old_data: { driver_id: "D-01", archived_at: null },
-            new_data: { driver_id: "D-01", archived_at: "2026-11-26T02:00:00Z" },
-            created_at: new Date("2026-11-26T02:00:00Z"),
-        });
-        prisma.audit_log.findMany.mockImplementation(
-            findManyHonoringWhere([
-                match,
-                row({ id: 2n, actor_id: MANAGER_B, table_name: "agent_profile", action: "UPDATE", old_data: {}, new_data: { driver_id: "D-02" }, created_at: new Date("2026-11-26T03:00:00Z") }),
-                row({ id: 3n, table_name: "vehicle", action: "UPDATE", old_data: {}, new_data: { plate_number: "XYZ 9" }, created_at: new Date("2026-11-26T04:00:00Z") }),
-                row({ id: 4n, table_name: "agent_profile", action: "INSERT", new_data: { driver_id: "D-03" }, created_at: new Date("2026-11-26T05:00:00Z") }),
-                row({ id: 5n, table_name: "agent_profile", action: "UPDATE", old_data: {}, new_data: { driver_id: "D-04" }, created_at: new Date("2026-11-10T02:00:00Z") }),
-            ]),
-        );
+    it.fails(
+        "17-10 filters by user, action, object type and date range",
+        async () => {
+            const match = row({
+                id: 1n,
+                table_name: "agent_profile",
+                action: "UPDATE",
+                old_data: { driver_id: "D-01", archived_at: null },
+                new_data: {
+                    driver_id: "D-01",
+                    archived_at: "2026-11-26T02:00:00Z",
+                },
+                created_at: new Date("2026-11-26T02:00:00Z"),
+            });
+            prisma.audit_log.findMany.mockImplementation(
+                findManyHonoringWhere([
+                    match,
+                    row({
+                        id: 2n,
+                        actor_id: MANAGER_B,
+                        table_name: "agent_profile",
+                        action: "UPDATE",
+                        old_data: {},
+                        new_data: { driver_id: "D-02" },
+                        created_at: new Date("2026-11-26T03:00:00Z"),
+                    }),
+                    row({
+                        id: 3n,
+                        table_name: "vehicle",
+                        action: "UPDATE",
+                        old_data: {},
+                        new_data: { plate_number: "XYZ 9" },
+                        created_at: new Date("2026-11-26T04:00:00Z"),
+                    }),
+                    row({
+                        id: 4n,
+                        table_name: "agent_profile",
+                        action: "INSERT",
+                        new_data: { driver_id: "D-03" },
+                        created_at: new Date("2026-11-26T05:00:00Z"),
+                    }),
+                    row({
+                        id: 5n,
+                        table_name: "agent_profile",
+                        action: "UPDATE",
+                        old_data: {},
+                        new_data: { driver_id: "D-04" },
+                        created_at: new Date("2026-11-10T02:00:00Z"),
+                    }),
+                ]),
+            );
 
-        const res = await request(app)
-            .get("/api/audit_log")
-            .query({ user: MANAGER_A, action: "UPDATE", objectType: "agent_profile", from: "2026-11-23", to: "2026-11-29" })
-            .set("Authorization", AUTH_HEADER);
+            const res = await request(app)
+                .get("/api/audit_log")
+                .query({
+                    user: MANAGER_A,
+                    action: "UPDATE",
+                    objectType: "agent_profile",
+                    from: "2026-11-23",
+                    to: "2026-11-29",
+                })
+                .set("Authorization", AUTH_HEADER);
 
-        expect(res.status).toBe(200);
-        expect(res.body.data.map((e) => e.id)).toEqual([1]);
-    });
+            expect(res.status).toBe(200);
+            expect(res.body.data.map((e) => e.id)).toEqual([1]);
+        },
+    );
 });
 
 describe("audit entries are read-only", () => {
@@ -159,7 +231,9 @@ describe("audit entries are read-only", () => {
     });
 
     it("17-6 rejects deleting an entry", async () => {
-        const res = await request(app).delete("/api/audit_log/1").set("Authorization", AUTH_HEADER);
+        const res = await request(app)
+            .delete("/api/audit_log/1")
+            .set("Authorization", AUTH_HEADER);
 
         expect([404, 405]).toContain(res.status);
         expect(prisma.audit_log.delete).not.toHaveBeenCalled();
@@ -169,7 +243,10 @@ describe("audit entries are read-only", () => {
 describe("failed saves", () => {
     // The trigger only fires on a row write, so a request that never writes cannot produce an entry.
     it("17-4 writes no entry when a save fails", async () => {
-        const res = await request(app).post("/api/drivers").set("Authorization", AUTH_HEADER).send({});
+        const res = await request(app)
+            .post("/api/drivers")
+            .set("Authorization", AUTH_HEADER)
+            .send({});
 
         expect(res.status).toBe(400);
         expect(prisma.agent_profile.create).not.toHaveBeenCalled();
