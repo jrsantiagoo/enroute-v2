@@ -67,7 +67,9 @@ export default function LogDetailsModal({
         {
             label: "Record Affected",
             icon: FileText,
-            value: initialData?.record_id,
+            value: initialData
+                ? `${initialData.object.type}: ${initialData.object.label}`
+                : undefined,
         },
     ];
 
@@ -162,7 +164,43 @@ export default function LogDetailsModal({
                     <h2 className="text-xl font-semibold text-foreground -mt-2">
                         Detailed Changes
                     </h2>
-
+                    {initialData?.changes && initialData.changes.length > 0 && (
+                        <div className="overflow-hidden rounded-lg border border-card-border">
+                            <table className="w-full text-left text-sm">
+                                <thead className="bg-gray-50 dark:bg-slate-900">
+                                    <tr>
+                                        <th className="px-3 py-2 text-xs font-bold text-foreground">
+                                            Field
+                                        </th>
+                                        <th className="px-3 py-2 text-xs font-bold text-foreground">
+                                            Before
+                                        </th>
+                                        <th className="px-3 py-2 text-xs font-bold text-foreground">
+                                            After
+                                        </th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {initialData.changes.map((c) => (
+                                        <tr
+                                            key={c.field}
+                                            className="border-t border-card-border"
+                                        >
+                                            <td className="px-3 py-2 font-semibold text-foreground">
+                                                {c.field}
+                                            </td>
+                                            <td className="px-3 py-2 text-muted-foreground">
+                                                {c.old}
+                                            </td>
+                                            <td className="px-3 py-2 text-foreground">
+                                                {c.new}
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    )}
                     {/* Data Changes */}
                     <div className="flex flex-col gap-6 w-full">
                         {jsonPanels.map(({ title, icon: Icon, raw, empty }) => (
