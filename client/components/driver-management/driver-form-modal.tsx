@@ -48,8 +48,12 @@ export default function DriverFormModal({
                 license_number: licenseNumber.trim() || null,
             });
             onClose();
-        } catch (error: any) {
-            setSubmitError(error?.message ?? "Failed to save driver.");
+        } catch (error) {
+            setSubmitError(
+                error instanceof Error
+                    ? error.message
+                    : "Failed to save driver.",
+            );
         } finally {
             setSaving(false);
         }

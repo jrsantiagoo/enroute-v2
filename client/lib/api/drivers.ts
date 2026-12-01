@@ -1,7 +1,5 @@
 import { apiCall } from "./apiCall";
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL;
-
 export async function getDrivers() {
     const response = await apiCall("/api/drivers");
     return response.json();
@@ -53,15 +51,29 @@ type BackendDriverCapacity = {
     status: DriverStatus;
 };
 
+// Envelope every driver endpoint responds with.
+type ApiResult<T> = {
+    success?: boolean;
+    data?: T;
+    message?: string;
+    error?: string;
+};
+
 // Backend errors arrive as either { message } or { error } depending on the controller.
-function getResponseError(result: any, fallback: string) {
+function getResponseError(
+    result: ApiResult<unknown> | null | undefined,
+    fallback: string,
+) {
     return new Error(result?.message ?? result?.error ?? fallback);
 }
 
 // Throws on a failed response so callers can rely on try/catch instead of checking success.
-function unwrapResult(result: any, fallback: string) {
+function unwrapResult<T>(
+    result: ApiResult<T> | null | undefined,
+    fallback: string,
+): T {
     if (!result?.success) throw getResponseError(result, fallback);
-    return result.data;
+    return result.data as T;
 }
 
 // Drivers with no recorded trips or fuel logs are missing from the metrics, so default them to zero.
@@ -90,11 +102,11 @@ export async function getDriversWithMetrics(): Promise<Driver[]> {
         getDrivers(),
         getDriverCapacity(),
     ]);
-    const drivers: BackendDriver[] = unwrapResult(
+    const drivers = unwrapResult<BackendDriver[]>(
         driversResult,
         "Failed to load drivers.",
     );
-    const capacities: BackendDriverCapacity[] = unwrapResult(
+    const capacities = unwrapResult<BackendDriverCapacity[]>(
         capacityResult,
         "Failed to load driver metrics.",
     );
