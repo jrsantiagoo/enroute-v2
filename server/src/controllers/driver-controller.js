@@ -86,7 +86,7 @@ export async function getDriverById(req, res) {
         const idError = validateDriverId(req.params.id);
         if (idError) return res.status(400).json({ message: idError });
 
-        const driver = await driverService.getDriverById(req.params.id);
+        const driver = await driverService.getDriverDetails(req.params.id);
         res.json({ success: true, data: driver });
     } catch (error) {
         sendDriverError(res, error);
