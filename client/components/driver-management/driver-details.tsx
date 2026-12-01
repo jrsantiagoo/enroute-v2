@@ -28,12 +28,12 @@ export default function DriverDetailsModal({
     return (
         // Background Overlay
         <div
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/50"
+            className="fixed inset-0 z-50 flex overflow-y-auto bg-black/50 p-4"
             onClick={() => onClose()}
         >
             {/* View Modal */}
             <div
-                className="relative mt-2 p-8 w-240 bg-background border border-card-border rounded-lg shadow shadow-card-border"
+                className="relative m-auto p-8 w-240 bg-background border border-card-border rounded-lg shadow shadow-card-border"
                 onClick={(e) => e.stopPropagation()}
             >
                 {/* Close button */}
