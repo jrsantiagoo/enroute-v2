@@ -54,14 +54,26 @@ type BackendDriverCapacity = {
 };
 
 // Backend errors arrive as either { message } or { error } depending on the controller.
-function getResponseError(result: any, fallback: string) {
+type ApiResult<T> = {
+    success?: boolean;
+    data?: T;
+    message?: string;
+    error?: string;
+};
+
+function getResponseError<T>(result: ApiResult<T> | null, fallback: string) {
     return new Error(result?.message ?? result?.error ?? fallback);
 }
 
 // Throws on a failed response so callers can rely on try/catch instead of checking success.
-function unwrapResult(result: any, fallback: string) {
+function unwrapResult<T>(result: ApiResult<T> | null, fallback: string): T {
     if (!result?.success) throw getResponseError(result, fallback);
-    return result.data;
+    return result.data as T;
+}
+
+// Thrown values are not guaranteed to be Error objects, so the UI falls back to a fixed message.
+export function getErrorMessage(error: unknown, fallback: string) {
+    return error instanceof Error ? error.message : fallback;
 }
 
 // Drivers with no recorded trips or fuel logs are missing from the metrics, so default them to zero.
@@ -90,11 +102,11 @@ export async function getDriversWithMetrics(): Promise<Driver[]> {
         getDrivers(),
         getDriverCapacity(),
     ]);
-    const drivers: BackendDriver[] = unwrapResult(
+    const drivers = unwrapResult<BackendDriver[]>(
         driversResult,
         "Failed to load drivers.",
     );
-    const capacities: BackendDriverCapacity[] = unwrapResult(
+    const capacities = unwrapResult<BackendDriverCapacity[]>(
         capacityResult,
         "Failed to load driver metrics.",
     );

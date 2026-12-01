@@ -2,6 +2,7 @@
 
 import { CreditCard, Phone, User, X } from "lucide-react";
 import { useState } from "react";
+import { getErrorMessage } from "@/lib/api/drivers";
 import type { Driver, DriverPayload } from "@/lib/api/drivers";
 
 // Mirrors the backend limit so users see the problem before the request is sent.
@@ -48,8 +49,8 @@ export default function DriverFormModal({
                 license_number: licenseNumber.trim() || null,
             });
             onClose();
-        } catch (error: any) {
-            setSubmitError(error?.message ?? "Failed to save driver.");
+        } catch (error: unknown) {
+            setSubmitError(getErrorMessage(error, "Failed to save driver."));
         } finally {
             setSaving(false);
         }
