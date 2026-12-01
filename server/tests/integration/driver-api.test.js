@@ -12,6 +12,9 @@ vi.mock("../../src/lib/prisma.js", () => ({
             update: vi.fn(),
             delete: vi.fn(),
         },
+        trip: { findMany: vi.fn(), groupBy: vi.fn() },
+        fuel_log: { findMany: vi.fn() },
+        vehicle: { findMany: vi.fn() },
     },
 }));
 
@@ -76,6 +79,27 @@ describe("GET /api/drivers/:id", () => {
 
         expect(res.status).toBe(404);
         expect(res.body).toEqual({ message: "Driver not found" });
+    });
+
+    it("16-14 returns the driver with metrics and top vehicle usage", async () => {
+        const driver = { id_: DRIVER_UUID, driver_id: "D-01", archived_at: null };
+        prisma.agent_profile.findUnique.mockResolvedValue(driver);
+        prisma.agent_profile.findMany.mockResolvedValue([driver]);
+        prisma.fuel_log.findMany.mockResolvedValue([]);
+        prisma.trip.findMany.mockResolvedValue([]);
+        prisma.trip.groupBy.mockResolvedValue([{ vehicle_id_: "v-1", _count: { vehicle_id_: 4 } }]);
+        prisma.vehicle.findMany.mockResolvedValue([
+            { id_: "v-1", plate_number: "ABC 123", vehicle_type: "VAN" },
+        ]);
+
+        const res = await request(app).get(`/api/drivers/${DRIVER_UUID}`).set("Authorization", AUTH_HEADER);
+
+        expect(res.status).toBe(200);
+        expect(res.body.data).toMatchObject({
+            id_: DRIVER_UUID,
+            metrics: { activeHours: 0, fuelConsumed: 0, distanceTraveled: 0, status: "INACTIVE" },
+            topVehicles: [{ vehicleId: "v-1", plateNumber: "ABC 123", vehicleType: "VAN", tripCount: 4 }],
+        });
     });
 });
 
