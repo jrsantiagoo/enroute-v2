@@ -25,11 +25,11 @@ export default function DriverManagement() {
             const result = await driverApi.getDriversWithMetrics();
             setDrivers(result);
             setLoadError(null);
-        } catch (error: unknown) {
-            const message = driverApi.getErrorMessage(
-                error,
-                "Failed to load drivers.",
-            );
+        } catch (error) {
+            const message =
+                error instanceof Error
+                    ? error.message
+                    : "Failed to load drivers.";
             if (showSkeleton) {
                 setLoadError(message);
             } else {
@@ -68,8 +68,8 @@ export default function DriverManagement() {
             await action();
             await loadDrivers({ showSkeleton: false });
             setToast(successMessage);
-        } catch (error: unknown) {
-            setToast(driverApi.getErrorMessage(error, failureMessage));
+        } catch (error) {
+            setToast(error instanceof Error ? error.message : failureMessage);
         }
     }
 

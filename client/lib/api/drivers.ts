@@ -1,7 +1,5 @@
 import { apiCall } from "./apiCall";
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL;
-
 export async function getDrivers() {
     const response = await apiCall("/api/drivers");
     return response.json();
@@ -53,7 +51,7 @@ type BackendDriverCapacity = {
     status: DriverStatus;
 };
 
-// Backend errors arrive as either { message } or { error } depending on the controller.
+// Envelope every driver endpoint responds with.
 type ApiResult<T> = {
     success?: boolean;
     data?: T;
@@ -61,19 +59,21 @@ type ApiResult<T> = {
     error?: string;
 };
 
-function getResponseError<T>(result: ApiResult<T> | null, fallback: string) {
+// Backend errors arrive as either { message } or { error } depending on the controller.
+function getResponseError(
+    result: ApiResult<unknown> | null | undefined,
+    fallback: string,
+) {
     return new Error(result?.message ?? result?.error ?? fallback);
 }
 
 // Throws on a failed response so callers can rely on try/catch instead of checking success.
-function unwrapResult<T>(result: ApiResult<T> | null, fallback: string): T {
+function unwrapResult<T>(
+    result: ApiResult<T> | null | undefined,
+    fallback: string,
+): T {
     if (!result?.success) throw getResponseError(result, fallback);
     return result.data as T;
-}
-
-// Thrown values are not guaranteed to be Error objects, so the UI falls back to a fixed message.
-export function getErrorMessage(error: unknown, fallback: string) {
-    return error instanceof Error ? error.message : fallback;
 }
 
 // Drivers with no recorded trips or fuel logs are missing from the metrics, so default them to zero.
