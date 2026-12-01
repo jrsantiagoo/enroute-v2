@@ -121,17 +121,18 @@ async function search(page: Page, text: string) {
   await expect(driverIds.filter({ hasNotText: text })).toHaveCount(0);
 }
 
-// At 1280px the Actions column is off screen, so Playwright scrolls the table to reach the button.
-// The scroll event lands just after the click and the menu, which closes on scroll, shuts again.
-// Retry the click: once the table has scrolled, the menu stays open.
+// At 1280px the Actions column is past the table's right edge, and the row menu closes on any
+// scroll. The browser fires the scroll event a frame after the scroll, so a click that has to
+// scroll first opens the menu and then that late event shuts it. Bring the button into view and
+// let its scroll event fire before clicking.
 async function runRowAction(page: Page, driverId: string, action: 'Archive' | 'Unarchive') {
   const trigger = rowFor(page, driverId).getByRole('button', { name: 'More actions' });
-  const item = page.getByRole('button', { name: action, exact: true });
-  await expect(async () => {
-    if (!(await item.isVisible())) await trigger.click();
-    await expect(item).toBeVisible({ timeout: 1_000 });
-  }).toPass({ timeout: 15_000 });
-  await item.click();
+  await trigger.scrollIntoViewIfNeeded();
+  await page.evaluate(
+    () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+  );
+  await trigger.click();
+  await page.getByRole('button', { name: action, exact: true }).click();
 }
 
 test.describe('Driver Management', () => {
