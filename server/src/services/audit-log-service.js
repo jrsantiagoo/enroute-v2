@@ -135,8 +135,24 @@ function describe({ action, old_data, new_data }, { type, label }, changes) {
     return `Edited ${changes.map((c) => `${c.field}: ${c.old} → ${c.new}`).join("; ")}`;
 }
 
-export async function getAuditLog() {
+export async function getAuditLog(filters = {}) {
+    const where = {};
+    if (filters.action) where.action = filters.action;
+    if (filters.table) where.table_name = filters.table;
+    if (filters.actor)
+        where.actor_id = filters.actor === "system" ? null : filters.actor;
+    if (filters.from || filters.to)
+        where.created_at = {
+            ...(filters.from && {
+                gte: new Date(`${filters.from}T00:00:00+08:00`),
+            }),
+            ...(filters.to && {
+                lte: new Date(`${filters.to}T23:59:59.999+08:00`),
+            }),
+        };
+
     const rows = await prisma.audit_log.findMany({
+        where,
         orderBy: { created_at: "desc" },
     });
     const refs = await loadReferences(rows);
