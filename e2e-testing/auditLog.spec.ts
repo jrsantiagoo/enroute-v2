@@ -130,8 +130,8 @@ test.describe("Audit Log", () => {
 
         const entries = await entriesFor(page, headers, vehicle.id_);
         expect(entries.map((e) => e.details)).toEqual([
-            `Archived vehicle ${plate}`,
-            `Created vehicle ${plate}`,
+            `Archived Vehicle: ${plate}`,
+            `Created Vehicle: ${plate}`,
         ]);
 
         await openAuditLog(page);
