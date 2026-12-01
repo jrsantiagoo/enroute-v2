@@ -48,8 +48,12 @@ export default function DriverFormModal({
                 license_number: licenseNumber.trim() || null,
             });
             onClose();
-        } catch (error: any) {
-            setSubmitError(error?.message ?? "Failed to save driver.");
+        } catch (error) {
+            setSubmitError(
+                error instanceof Error
+                    ? error.message
+                    : "Failed to save driver.",
+            );
         } finally {
             setSaving(false);
         }
@@ -58,12 +62,12 @@ export default function DriverFormModal({
     return (
         // Background Overlay
         <div
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/50"
+            className="fixed inset-0 z-50 flex overflow-y-auto bg-black/50 p-4"
             onClick={() => onClose()}
         >
             {/* Form Modal */}
             <div
-                className="relative mt-2 p-8 w-240 bg-card border border-card-border rounded-lg shadow shadow-card-border"
+                className="relative m-auto p-8 w-240 bg-card border border-card-border rounded-lg shadow shadow-card-border"
                 onClick={(e) => e.stopPropagation()}
             >
                 {/* Close button */}

@@ -148,11 +148,11 @@ export default function DriverTable({
                 case "license_number":
                     return d.licenseNumber;
                 case "active_hours":
-                    return d.activeHours.toString().padStart(5, "0");
+                    return d.activeHours;
                 case "fuel_consumed":
-                    return d.fuelConsumed.toString().padStart(5, "0");
+                    return d.fuelConsumed;
                 case "distance_traveled":
-                    return d.distanceTraveled.toString().padStart(5, "0");
+                    return d.distanceTraveled;
                 case "archivedAt":
                     return view === "archived"
                         ? (d.archivedAt ?? "")

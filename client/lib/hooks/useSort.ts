@@ -10,7 +10,7 @@ export interface SortState {
 // Used for sorting table columns by ascending/descending
 export function useSort<T>(
     data: T[],
-    getValue: (item: T, key: string) => string,
+    getValue: (item: T, key: string) => string | number,
 ) {
     const [state, setState] = useState<SortState | null>(null);
 
