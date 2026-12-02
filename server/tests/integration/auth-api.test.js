@@ -11,6 +11,7 @@ vi.mock("../../src/lib/supabase-client.js", () => ({
             updateUser: vi.fn(),
             signOut: vi.fn(),
             getUser: vi.fn(),
+            admin: { signOut: vi.fn() },
         },
     },
 }));
@@ -144,12 +145,12 @@ describe("POST /api/auth/logout", () => {
         const res = await request(app).post("/api/auth/logout");
 
         expect(res.status).toBe(401);
-        expect(supabase.auth.signOut).not.toHaveBeenCalled();
+        expect(supabase.auth.admin.signOut).not.toHaveBeenCalled();
     });
 
     it("12-17 signs out with a valid token", async () => {
         mockValidToken();
-        supabase.auth.signOut.mockResolvedValue({ error: null });
+        supabase.auth.admin.signOut.mockResolvedValue({ error: null });
 
         const res = await request(app)
             .post("/api/auth/logout")
@@ -157,6 +158,10 @@ describe("POST /api/auth/logout", () => {
 
         expect(res.status).toBe(200);
         expect(res.body).toEqual({ message: "Logged out successfully" });
+        expect(supabase.auth.admin.signOut).toHaveBeenCalledWith(
+            "access-abc",
+            "local",
+        );
     });
 });
 
