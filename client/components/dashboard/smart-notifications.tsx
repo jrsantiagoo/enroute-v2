@@ -53,11 +53,22 @@ export function SmartNotificationsView({
     const hasHighSeverity = notifications.some((n) => n.severity === "high");
 
     // A one-line summary so a collapsed panel still tells the manager what is inside.
-    const summary = [
-        data.immediate.length > 0 && `${data.immediate.length} act now`,
-        data.future.length > 0 && `${data.future.length} plan ahead`,
-        !data.liveAvailable && "Live conditions unavailable",
-    ].filter(Boolean);
+    const topTitle = notifications[0]?.title;
+    const summary = (
+        compact && topTitle
+            ? [
+                  topTitle,
+                  notifications.length > 1 &&
+                      `+${notifications.length - 1} more`,
+                  !data.liveAvailable && "Live conditions unavailable",
+              ]
+            : [
+                  data.immediate.length > 0 &&
+                      `${data.immediate.length} act now`,
+                  data.future.length > 0 && `${data.future.length} plan ahead`,
+                  !data.liveAvailable && "Live conditions unavailable",
+              ]
+    ).filter(Boolean);
 
     const hasNothingToShow =
         notifications.length === 0 &&
@@ -211,6 +222,7 @@ export default function SmartNotifications({
             collapsed={collapsed}
             onToggleCollapsed={toggleCollapsed}
             onDismiss={dismiss}
+            compact={compact}
         />
     );
 }

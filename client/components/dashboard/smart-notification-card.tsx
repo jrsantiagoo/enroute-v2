@@ -160,34 +160,22 @@ export default function SmartNotificationCard({
 
     if (compact) {
         return (
-            <article className={`rounded-lg border ${styles.container}`}>
-                {/* One line: label, headline and a chevron. The rest opens on click. */}
-                <div className="flex items-center gap-2 px-3 py-2">
-                    <button
-                        type="button"
-                        onClick={() => setOpen((value) => !value)}
-                        aria-expanded={open}
-                        className="flex min-w-0 flex-1 items-center gap-2 text-left"
-                    >
-                        <Icon size={16} className={`shrink-0 ${styles.icon}`} />
-                        {kindBadge}
-                        <h4 className="min-w-0 flex-1 truncate text-sm font-semibold text-foreground">
-                            {notification.title}
-                        </h4>
-                        <ChevronDown
-                            size={16}
-                            className={`shrink-0 text-muted-foreground transition ${open ? "rotate-180" : ""}`}
-                        />
-                    </button>
-                    {dismissButton}
-                </div>
-
-                {open && (
-                    <div className="px-3 pb-3 pl-9">
-                        {meta}
-                        {details}
-                    </div>
-                )}
+            <article
+                className={`flex items-center gap-2 rounded-lg border px-3 py-2 ${styles.container}`}
+            >
+                <Icon size={16} className={`shrink-0 ${styles.icon}`} />
+                {kindBadge}
+                <h4 className="min-w-0 flex-1 text-sm font-semibold text-foreground">
+                    {notification.title}
+                </h4>
+                <Link
+                    href="/dashboard"
+                    className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-primary-foreground hover:underline"
+                >
+                    View details
+                    <ArrowRight size={14} />
+                </Link>
+                {dismissButton}
             </article>
         );
     }
