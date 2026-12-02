@@ -1,6 +1,26 @@
 import { test, expect, Page } from '@playwright/test';
 
+const MANAGER_EMAIL = process.env.TEST_MANAGER_EMAIL ?? 'admin@gmail.com';
+const MANAGER_PASSWORD = process.env.TEST_MANAGER_PASSWORD ?? 'admin';
+const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8080';
+
 async function signOut(page: Page) {
+  // Logout revokes the session server-side, so sign out a throwaway session
+  // rather than the shared storageState one the other specs depend on.
+  const res = await page.request.post(`${API_URL}/api/auth/login`, {
+    data: { email: MANAGER_EMAIL, password: MANAGER_PASSWORD },
+  });
+  expect(res.ok()).toBeTruthy();
+  const { access_token, refresh_token } = await res.json();
+  await page.evaluate(
+    ([a, r]) => {
+      localStorage.setItem('access_token', a);
+      localStorage.setItem('refresh_token', r);
+    },
+    [access_token, refresh_token],
+  );
+  await page.reload();
+
   const trigger = page.locator('header button').last();
   const button = page.getByRole('button', { name: 'Sign Out' });
 

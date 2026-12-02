@@ -121,6 +121,18 @@ export interface AuditActor {
     email: string | null;
 }
 
+export interface AuditObject {
+    type: string;
+    label: string;
+}
+export interface AuditChange {
+    field: string;
+    old: string;
+    new: string;
+}
+
+// inside AuditLog:
+
 export interface AuditLog {
     id: number;
     table_name: string;
@@ -132,6 +144,8 @@ export interface AuditLog {
     actor: AuditActor;
     details: string;
     created_at: string; // ISO datetime string
+    object: AuditObject;
+    changes: AuditChange[]; // empty unless action is UPDATE
 }
 
 export interface SuggestedRoute {
