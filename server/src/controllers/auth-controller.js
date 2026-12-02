@@ -110,7 +110,8 @@ export const changePassword = async (req, res) => {
 
 // --- LOGOUT ---
 export const logout = async (req, res) => {
-    const { error } = await supabase.auth.signOut();
+    const token = req.headers["authorization"].split(" ")[1];
+    const { error } = await supabase.auth.admin.signOut(token, "local");
     if (error) return res.status(400).json({ error: error.message });
     res.json({ message: "Logged out successfully" });
 };

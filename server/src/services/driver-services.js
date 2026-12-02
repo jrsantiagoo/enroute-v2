@@ -268,19 +268,71 @@ export async function getDriverCapacity(driverId) {
     });
 }
 
-// TODO: Call this from trip-service createTrip and assignDriverToTrip once trip-service.js is cleared for edits.
-// FIXME: A brand-new driver has no trips or fuel logs, so is INACTIVE and could never receive a first assignment.
+// Any driver who has not been archived (left the company) can take a trip, including a brand-new one.
+// The work-based status from getDriverCapacity is information for the manager and never blocks assignment:
+// "needs work this period to get work" would leave every driver unassignable at the start of each period.
 export async function assertDriverAssignable(driverId) {
     await findDriverOrThrow(driverId);
-
-    const [capacity] = await getDriverCapacity(driverId);
-    if (capacity.status === DRIVER_STATUS.INACTIVE) {
-        throw new DriverError("Inactive drivers cannot be assigned trips", 409);
-    }
 }
 
 export async function getDriverById(id) {
     return findDriverOrThrow(id);
+}
+
+const TOP_VEHICLE_LIMIT = 3;
+
+// Counting and ranking happen in the database so only the top rows ever reach the server.
+// Archived or deleted vehicles still count because this describes what the driver has actually driven.
+export async function getTopVehicles(driverId, limit = TOP_VEHICLE_LIMIT) {
+    const usage = await prisma.trip.groupBy({
+        by: ["vehicle_id_"],
+        where: {
+            driver_id_: driverId,
+            deleted_at: null,
+            vehicle_id_: { not: null },
+        },
+        _count: { vehicle_id_: true },
+        // The id tiebreaker keeps the order stable when two vehicles have the same trip count.
+        orderBy: [{ _count: { vehicle_id_: "desc" } }, { vehicle_id_: "asc" }],
+        take: limit,
+    });
+    if (usage.length === 0) return [];
+
+    const vehicles = await prisma.vehicle.findMany({
+        where: { id_: { in: usage.map((row) => row.vehicle_id_) } },
+        select: { id_: true, plate_number: true, vehicle_type: true },
+    });
+    const vehicleById = new Map(vehicles.map((vehicle) => [vehicle.id_, vehicle]));
+
+    return usage.map((row) => {
+        const vehicle = vehicleById.get(row.vehicle_id_);
+        return {
+            vehicleId: row.vehicle_id_,
+            plateNumber: vehicle?.plate_number ?? null,
+            vehicleType: vehicle?.vehicle_type ?? null,
+            tripCount: row._count.vehicle_id_,
+        };
+    });
+}
+
+// Kept separate from getDriverById, which other code relies on to return only the driver record.
+export async function getDriverDetails(id) {
+    const driver = await findDriverOrThrow(id);
+    const [[capacity], topVehicles] = await Promise.all([
+        getDriverCapacity(id),
+        getTopVehicles(id),
+    ]);
+
+    return {
+        ...driver,
+        metrics: {
+            activeHours: capacity?.activeHours ?? 0,
+            fuelConsumed: capacity?.fuelConsumed ?? 0,
+            distanceTraveled: capacity?.distanceTraveled ?? 0,
+            status: capacity?.status ?? DRIVER_STATUS.INACTIVE,
+        },
+        topVehicles,
+    };
 }
 
 export async function createDriver(data) {

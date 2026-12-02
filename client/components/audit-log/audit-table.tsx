@@ -1,5 +1,7 @@
 "use client";
 
+import FilterSelect from "../ui/filter-select";
+import ClearFiltersButton from "../ui/clear-filters-btn";
 import type { AuditLog, AuditAction } from "@/lib/types/schema";
 import { useCallback, useMemo, useState } from "react";
 import {
@@ -27,6 +29,13 @@ const ACTION_LABEL: Record<AuditAction, string> = {
     DELETE: "DELETE",
 };
 
+const ACTION_OPTIONS = ["CREATE", "UPDATE", "DELETE"];
+
+// Manila calendar day (YYYY-MM-DD). Slicing the ISO string would give the UTC day,
+// which is off by one for entries between midnight and 8 AM Manila time.
+const dayOf = (iso: string) =>
+    new Date(iso).toLocaleDateString("en-CA", { timeZone: "Asia/Manila" });
+
 interface AuditLogProps {
     logs: AuditLog[];
     onView?: (log: AuditLog) => void;
@@ -40,21 +49,65 @@ export default function AuditTable({ logs, onView }: AuditLogProps) {
     const [page, setPage] = useState(1);
     const [rowsPerPage, setRowsPerPage] = useState(10);
 
+    const [userFilter, setUserFilter] = useState("All");
+    const [actionFilter, setActionFilter] = useState("All");
+    const [typeFilter, setTypeFilter] = useState("All");
+    const [dateFrom, setDateFrom] = useState("");
+    const [dateTo, setDateTo] = useState("");
+
+    const userOptions = useMemo(
+        () => [...new Set(logs.map((l) => l.actor.name))].sort(),
+        [logs],
+    );
+    const typeOptions = useMemo(
+        () => [...new Set(logs.map((l) => l.object.type))].sort(),
+        [logs],
+    );
+
+    const hasActiveFilters =
+        userFilter !== "All" ||
+        actionFilter !== "All" ||
+        typeFilter !== "All" ||
+        dateFrom !== "" ||
+        dateTo !== "";
+
+    const handleClearFilters = () => {
+        setUserFilter("All");
+        setActionFilter("All");
+        setTypeFilter("All");
+        setDateFrom("");
+        setDateTo("");
+        setPage(1);
+    };
+
     // Combined filtering: search query filter
     const filtered = useMemo(() => {
+        const q = search.toLowerCase();
         return logs.filter((l) => {
-            const q = search.toLowerCase();
             const matchesSearch =
                 !search ||
                 ACTION_LABEL[l.action]?.toLowerCase().includes(q) ||
                 l.action.toLowerCase().includes(q) ||
                 l.actor?.name.toLowerCase().includes(q) ||
                 l.actor_id?.toLowerCase().includes(q) ||
-                l.table_name?.toLowerCase().includes(q);
+                `${l.object.type}: ${l.object.label}`
+                    .toLowerCase()
+                    .includes(q) ||
+                l.details.toLowerCase().includes(q);
 
-            return matchesSearch;
+            const day = dayOf(l.created_at);
+
+            return (
+                matchesSearch &&
+                (userFilter === "All" || l.actor.name === userFilter) &&
+                (actionFilter === "All" ||
+                    ACTION_LABEL[l.action] === actionFilter) &&
+                (typeFilter === "All" || l.object.type === typeFilter) &&
+                (!dateFrom || day >= dateFrom) &&
+                (!dateTo || day <= dateTo)
+            );
         });
-    }, [logs, view, search]);
+    }, [logs, search, userFilter, actionFilter, typeFilter, dateFrom, dateTo]);
 
     // Sorting column accessor
     const getLogVal = useCallback(
@@ -69,7 +122,7 @@ export default function AuditTable({ logs, onView }: AuditLogProps) {
                 case "transaction_id":
                     return String(l.id);
                 case "table_name":
-                    return l.table_name;
+                    return `${l.object.type}: ${l.object.label}`;
                 default:
                     return "";
             }
@@ -120,6 +173,68 @@ export default function AuditTable({ logs, onView }: AuditLogProps) {
                 </div>
             </div>
 
+            {/* Filter Options + Clear Filters Button */}
+            <div className="mb-4 flex flex-wrap items-center gap-2">
+                <FilterSelect
+                    label="All Users"
+                    value={userFilter}
+                    options={userOptions}
+                    onChange={(v) => {
+                        setUserFilter(v);
+                        setPage(1);
+                    }}
+                />
+                <FilterSelect
+                    label="All Actions"
+                    value={actionFilter}
+                    options={ACTION_OPTIONS}
+                    onChange={(v) => {
+                        setActionFilter(v);
+                        setPage(1);
+                    }}
+                />
+                <FilterSelect
+                    label="All Objects"
+                    value={typeFilter}
+                    options={typeOptions}
+                    onChange={(v) => {
+                        setTypeFilter(v);
+                        setPage(1);
+                    }}
+                />
+
+                <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                    From
+                    <input
+                        type="date"
+                        value={dateFrom}
+                        max={dateTo || undefined}
+                        onChange={(e) => {
+                            setDateFrom(e.target.value);
+                            setPage(1);
+                        }}
+                        className="rounded-lg border border-card-border px-2 py-1 text-xs text-foreground outline-none transition focus:border-primary-foreground dark:bg-card"
+                    />
+                </label>
+                <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                    To
+                    <input
+                        type="date"
+                        value={dateTo}
+                        min={dateFrom || undefined}
+                        onChange={(e) => {
+                            setDateTo(e.target.value);
+                            setPage(1);
+                        }}
+                        className="rounded-lg border border-card-border px-2 py-1 text-xs text-foreground outline-none transition focus:border-primary-foreground dark:bg-card"
+                    />
+                </label>
+
+                {hasActiveFilters && (
+                    <ClearFiltersButton onClick={handleClearFilters} />
+                )}
+            </div>
+
             {/* Audit Log Table View */}
             <div className="overflow-auto max-h-128 rounded-lg border border-card-border scrollbar-thumb-muted-foreground">
                 <table className="w-full text-left text-sm border-separate border-spacing-0 whitespace-nowrap">
@@ -159,7 +274,7 @@ export default function AuditTable({ logs, onView }: AuditLogProps) {
                                 Details
                             </th>
                             <SortableHeader
-                                sortKey="table_name"
+                                sortKey="object"
                                 sortState={sortState}
                                 onToggle={toggleSort}
                             >
@@ -167,7 +282,7 @@ export default function AuditTable({ logs, onView }: AuditLogProps) {
                                     size={14}
                                     className="inline mr-0.5 -mt-0.5"
                                 />
-                                Table Modified
+                                Object
                             </SortableHeader>
                             <th className="px-4 py-3 text-xs font-bold text-foreground border-b border-card-border">
                                 Actions
@@ -201,7 +316,7 @@ export default function AuditTable({ logs, onView }: AuditLogProps) {
                                     {l.details}
                                 </td>
                                 <td className="px-4 py-3.5 text-[13px] align-middle font-semibold max-w-30 truncate border-b border-card-border">
-                                    <StatusBadge status={l.table_name} />
+                                    {l.object.type}: {l.object.label}
                                 </td>
 
                                 <td className="pl-7 px-4 py-3.5 align-middle relative border-b border-card-border">

@@ -11,8 +11,9 @@ vi.mock("../../src/lib/prisma.js", () => ({
             update: vi.fn(),
             delete: vi.fn(),
         },
-        trip: { findMany: vi.fn() },
+        trip: { findMany: vi.fn(), groupBy: vi.fn() },
         fuel_log: { findMany: vi.fn() },
+        vehicle: { findMany: vi.fn() },
     },
 }));
 
@@ -157,12 +158,19 @@ describe("assertDriverAssignable", () => {
         prisma.fuel_log.findMany.mockResolvedValue(fuelLogs);
     }
 
-    it("16-10 rejects an inactive driver with 409", async () => {
-        mockWork({});
+    it("16-10 rejects an archived driver", async () => {
+        prisma.agent_profile.findUnique.mockResolvedValue({ id_: DRIVER_UUID, archived_at: new Date() });
 
         await expect(driverService.assertDriverAssignable(DRIVER_UUID)).rejects.toMatchObject({
-            statusCode: 409,
+            statusCode: 404,
+            message: "Driver not found",
         });
+    });
+
+    it("16-22 lets a brand-new driver with no trips or fuel logs receive a first trip", async () => {
+        mockWork({});
+
+        await expect(driverService.assertDriverAssignable(DRIVER_UUID)).resolves.toBeUndefined();
     });
 
     it("16-11 allows a driver with scheduled trip hours", async () => {
@@ -173,7 +181,23 @@ describe("assertDriverAssignable", () => {
 });
 
 describe("getDriverCapacity status", () => {
-    it("marks 8+ hours as FULLY UTILIZED", async () => {
+    async function statusFor(trips) {
+        prisma.agent_profile.findMany.mockResolvedValue([{ id_: DRIVER_UUID, driver_id: "D-01" }]);
+        prisma.trip.findMany.mockResolvedValue(trips);
+        prisma.fuel_log.findMany.mockResolvedValue([]);
+        const [row] = await driverService.getDriverCapacity();
+        return row.status;
+    }
+
+    it("16-20 marks some work under 8 hours as ACTIVE", async () => {
+        expect(await statusFor([{ driver_id_: DRIVER_UUID, route: { totalDurationMinutes: 120 } }])).toBe("ACTIVE");
+    });
+
+    it("16-21 marks no trips or fuel logs as INACTIVE", async () => {
+        expect(await statusFor([])).toBe("INACTIVE");
+    });
+
+    it("16-19 marks 8+ hours as FULLY UTILIZED", async () => {
         prisma.agent_profile.findMany.mockResolvedValue([{ id_: DRIVER_UUID, driver_id: "D-01" }]);
         prisma.trip.findMany.mockResolvedValue([
             { driver_id_: DRIVER_UUID, route: { totalDurationMinutes: 480 } },
@@ -205,5 +229,68 @@ describe("getDriverCapacity for one driver", () => {
         expect(prisma.fuel_log.findMany).toHaveBeenCalledWith(
             expect.objectContaining({ where: expect.objectContaining({ driver_id_: DRIVER_UUID }) }),
         );
+    });
+});
+
+describe("getTopVehicles", () => {
+    it("ranks the driver's vehicles by trip count in the database and adds plate and type", async () => {
+        prisma.trip.groupBy.mockResolvedValue([
+            { vehicle_id_: "v-2", _count: { vehicle_id_: 5 } },
+            { vehicle_id_: "v-1", _count: { vehicle_id_: 2 } },
+        ]);
+        prisma.vehicle.findMany.mockResolvedValue([
+            { id_: "v-1", plate_number: "ABC 123", vehicle_type: "VAN" },
+            { id_: "v-2", plate_number: "XYZ 789", vehicle_type: "TRUCK" },
+        ]);
+
+        await expect(driverService.getTopVehicles(DRIVER_UUID)).resolves.toEqual([
+            { vehicleId: "v-2", plateNumber: "XYZ 789", vehicleType: "TRUCK", tripCount: 5 },
+            { vehicleId: "v-1", plateNumber: "ABC 123", vehicleType: "VAN", tripCount: 2 },
+        ]);
+        expect(prisma.trip.groupBy).toHaveBeenCalledWith(
+            expect.objectContaining({
+                by: ["vehicle_id_"],
+                where: { driver_id_: DRIVER_UUID, deleted_at: null, vehicle_id_: { not: null } },
+                take: 3,
+            }),
+        );
+    });
+
+    it("returns an empty list without a vehicle lookup when the driver has no trips", async () => {
+        prisma.trip.groupBy.mockResolvedValue([]);
+
+        await expect(driverService.getTopVehicles(DRIVER_UUID)).resolves.toEqual([]);
+        expect(prisma.vehicle.findMany).not.toHaveBeenCalled();
+    });
+});
+
+describe("getDriverDetails", () => {
+    it("16-14 returns the driver record with metrics and top vehicle usage", async () => {
+        const driver = { id_: DRIVER_UUID, driver_id: "D-01", archived_at: null };
+        prisma.agent_profile.findUnique.mockResolvedValue(driver);
+        prisma.agent_profile.findMany.mockResolvedValue([driver]);
+        prisma.fuel_log.findMany.mockResolvedValue([
+            { driver_id_: DRIVER_UUID, liters_added: 10, distance_traveled: 40 },
+        ]);
+        prisma.trip.findMany.mockResolvedValue([
+            { driver_id_: DRIVER_UUID, route: { totalDurationMinutes: 120 } },
+        ]);
+        prisma.trip.groupBy.mockResolvedValue([{ vehicle_id_: "v-1", _count: { vehicle_id_: 1 } }]);
+        prisma.vehicle.findMany.mockResolvedValue([
+            { id_: "v-1", plate_number: "ABC 123", vehicle_type: "VAN" },
+        ]);
+
+        await expect(driverService.getDriverDetails(DRIVER_UUID)).resolves.toEqual({
+            ...driver,
+            metrics: { activeHours: 2, fuelConsumed: 10, distanceTraveled: 40, status: "ACTIVE" },
+            topVehicles: [{ vehicleId: "v-1", plateNumber: "ABC 123", vehicleType: "VAN", tripCount: 1 }],
+        });
+    });
+
+    it("404s for an archived driver before running any metric query", async () => {
+        prisma.agent_profile.findUnique.mockResolvedValue({ id_: DRIVER_UUID, archived_at: new Date() });
+
+        await expect(driverService.getDriverDetails(DRIVER_UUID)).rejects.toMatchObject({ statusCode: 404 });
+        expect(prisma.trip.groupBy).not.toHaveBeenCalled();
     });
 });
