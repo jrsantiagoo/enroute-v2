@@ -21,6 +21,16 @@ interface SmartNotificationsViewProps {
     collapsed: boolean;
     onToggleCollapsed: () => void;
     onDismiss: (key: string) => void;
+    compact?: boolean;
+}
+
+interface SmartNotificationsViewProps {
+    data: SmartNotificationsResponse;
+    now: number;
+    collapsed: boolean;
+    onToggleCollapsed: () => void;
+    onDismiss: (key: string) => void;
+    compact?: boolean;
 }
 
 // Presentational part, kept separate from the data fetching so it can be rendered with sample data.
@@ -30,15 +40,15 @@ export function SmartNotificationsView({
     collapsed,
     onToggleCollapsed,
     onDismiss,
+    compact = false,
 }: SmartNotificationsViewProps) {
     const [showAll, setShowAll] = useState(false);
     const bodyId = useId();
+    const limit = compact ? 1 : MAX_COLLAPSED;
 
     // Immediate notifications come first because they need action now.
     const notifications = [...data.immediate, ...data.future];
-    const visible = showAll
-        ? notifications
-        : notifications.slice(0, MAX_COLLAPSED);
+    const visible = showAll ? notifications : notifications.slice(0, limit);
     const hiddenCount = notifications.length - visible.length;
     const hasHighSeverity = notifications.some((n) => n.severity === "high");
 
@@ -116,17 +126,24 @@ export function SmartNotificationsView({
                             </p>
                         </div>
                     )}
-
-                    {visible.map((notification) => (
-                        <SmartNotificationCard
-                            key={notification.key}
-                            notification={notification}
-                            now={now}
-                            onDismiss={onDismiss}
-                        />
-                    ))}
-
-                    {notifications.length > MAX_COLLAPSED && (
+                    <div
+                        className={
+                            compact
+                                ? "flex max-h-48 flex-col gap-2 overflow-y-auto"
+                                : "flex flex-col gap-3"
+                        }
+                    >
+                        {visible.map((notification) => (
+                            <SmartNotificationCard
+                                key={notification.key}
+                                notification={notification}
+                                now={now}
+                                onDismiss={onDismiss}
+                                compact={compact}
+                            />
+                        ))}
+                    </div>
+                    {notifications.length > limit && (
                         <button
                             type="button"
                             onClick={() => setShowAll((open) => !open)}
@@ -163,6 +180,7 @@ export function SmartNotificationsView({
 interface SmartNotificationsProps {
     surface: NotificationSurface;
     date?: string;
+    compact?: boolean;
 }
 
 // Advisory only. It shows notifications and suggestions, and never changes routes, orders or assignments.
@@ -170,6 +188,7 @@ interface SmartNotificationsProps {
 export default function SmartNotifications({
     surface,
     date,
+    compact = false,
 }: SmartNotificationsProps) {
     const { data, dismiss } = useSmartNotifications(surface, date);
     const [now, setNow] = useState(() => Date.now());
