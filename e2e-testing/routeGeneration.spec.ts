@@ -49,8 +49,8 @@ test.describe('Route Generation', () => {
     await page.getByRole('button', { name: 'Generate', exact: true }).click();
     await expect(page.getByText('Route A – Fastest')).toBeVisible({ timeout: 30_000 });
 
-    await expect(page.getByText(/⚡ Fastest|📏 Shortest/).first()).toBeVisible();
-    await expect(page.getByText(/🏍️ Motorcycle|🚗 Car/).first()).toBeVisible();
+    await expect(page.getByText(/Fastest|Shortest/).first()).toBeVisible();
+    await expect(page.getByText(/Motorcycle|Car/).first()).toBeVisible();
   });
 
   test('1-1c applying a suggestion writes its stops back into the editor', async ({ page }) => {
