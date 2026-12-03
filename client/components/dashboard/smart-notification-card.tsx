@@ -93,9 +93,11 @@ export default function SmartNotificationCard({
                     Based on older data
                 </span>
             )}
-            <span className="ml-auto text-xs text-muted-foreground">
-                {formatTimeAgo(notification.updatedAt, now)}
-            </span>
+            {!compact && (
+                <span className="ml-auto text-xs text-muted-foreground">
+                    {formatTimeAgo(notification.updatedAt, now)}
+                </span>
+            )}
         </div>
     );
 
@@ -160,22 +162,39 @@ export default function SmartNotificationCard({
 
     if (compact) {
         return (
-            <article
-                className={`flex items-center gap-2 rounded-lg border px-3 py-2 ${styles.container}`}
-            >
-                <Icon size={16} className={`shrink-0 ${styles.icon}`} />
-                {kindBadge}
-                <h4 className="min-w-0 flex-1 text-sm font-semibold text-foreground">
-                    {notification.title}
-                </h4>
-                <Link
-                    href="/dashboard"
-                    className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-primary-foreground hover:underline"
-                >
-                    View details
-                    <ArrowRight size={14} />
-                </Link>
-                {dismissButton}
+            <article className={`rounded-lg border ${styles.container}`}>
+                {/* Collapsed row: label, headline, toggle, dismiss */}
+                <div className="flex items-center gap-2 px-3 py-2">
+                    <Icon size={16} className={`shrink-0 ${styles.icon}`} />
+                    {kindBadge}
+                    <h4 className="min-w-0 flex-1 text-sm font-semibold text-foreground">
+                        {notification.title}
+                    </h4>
+                    <span className="text-xs text-muted-foreground">
+                        {formatTimeAgo(notification.updatedAt, now)}
+                    </span>
+                    <button
+                        type="button"
+                        onClick={() => setOpen((value) => !value)}
+                        aria-expanded={open}
+                        className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-primary-foreground hover:underline"
+                    >
+                        {open ? "Hide details" : "View details"}
+                        <ChevronDown
+                            size={14}
+                            className={`transition ${open ? "rotate-180" : ""}`}
+                        />
+                    </button>
+                    {dismissButton}
+                </div>
+
+                {/* Expanded: everything the Dashboard card shows */}
+                {open && (
+                    <div className="px-3 pb-3 pl-9">
+                        {meta}
+                        {details}
+                    </div>
+                )}
             </article>
         );
     }
