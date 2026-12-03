@@ -5,6 +5,7 @@ import { useState } from "react";
 import FormSelect from "../ui/form-select";
 import { Driver, RoutePlan, Trip } from "@/lib/types/schema";
 import { Vehicle } from "@/lib/types/vehicle";
+import SmartNotifications from "@/components/dashboard/smart-notifications";
 
 interface AssignmentFormModalProps {
     initialData?: Trip | null;
@@ -91,12 +92,12 @@ export default function AssignmentFormModal({
     return (
         // Background Overlay
         <div
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/50"
+            className="fixed inset-0 z-50 flex overflow-y-auto bg-black/50 p-4"
             onClick={() => handleClose()}
         >
             {/* Form Modal */}
             <div
-                className="relative mt-2 p-8 w-160 bg-card border border-card-border rounded-lg shadow shadow-card-border"
+                className="relative m-auto p-8 w-160 bg-card border border-card-border rounded-lg shadow shadow-card-border"
                 onClick={(e) => e.stopPropagation()}
             >
                 {/* Close button */}
@@ -145,6 +146,13 @@ export default function AssignmentFormModal({
                                 focus:outline-none focus:ring-2 focus:ring-primary-foreground dark:scheme-dark"
                         />
                     </div>
+
+                    {date && (
+                        <SmartNotifications
+                            surface="route_planning"
+                            date={date}
+                        />
+                    )}
 
                     {/* Selection Fields */}
                     <div className="flex flex-col gap-3">
@@ -256,7 +264,7 @@ export default function AssignmentFormModal({
                         <button
                             type="button"
                             onClick={handleCancel}
-                            className="px-5 py-1.5 text-md rounded-md bg-btn border border-btn-border text-foreground hover:bg-secondary dark:hover:text-primary transition"
+                            className="px-5 py-1.5 text-md rounded-md bg-btn border border-btn-border text-foreground hover:bg-secondary  transition"
                         >
                             Cancel
                         </button>

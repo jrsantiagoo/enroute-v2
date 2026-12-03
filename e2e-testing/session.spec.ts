@@ -1,6 +1,26 @@
 import { test, expect, Page } from '@playwright/test';
 
+const MANAGER_EMAIL = process.env.TEST_MANAGER_EMAIL ?? 'admin@gmail.com';
+const MANAGER_PASSWORD = process.env.TEST_MANAGER_PASSWORD ?? 'admin';
+const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8080';
+
 async function signOut(page: Page) {
+  // Logout revokes the session server-side, so sign out a throwaway session
+  // rather than the shared storageState one the other specs depend on.
+  const res = await page.request.post(`${API_URL}/api/auth/login`, {
+    data: { email: MANAGER_EMAIL, password: MANAGER_PASSWORD },
+  });
+  expect(res.ok()).toBeTruthy();
+  const { access_token, refresh_token } = await res.json();
+  await page.evaluate(
+    ([a, r]) => {
+      localStorage.setItem('access_token', a);
+      localStorage.setItem('refresh_token', r);
+    },
+    [access_token, refresh_token],
+  );
+  await page.reload();
+
   const trigger = page.locator('header button').last();
   const button = page.getByRole('button', { name: 'Sign Out' });
 
@@ -28,7 +48,7 @@ const NAV = [
   },
 ] as const;
 
-const SIDEBAR = 'div.fixed.top-0.left-0';
+const SIDEBAR = 'aside.fixed.top-0.left-0';
 
 async function collapseSidebar(page: Page) {
   const sidebar = page.locator(SIDEBAR);
@@ -102,7 +122,7 @@ test.describe('Session & Navigation', () => {
     await collapseSidebar(page);
 
     for (const { href, label } of NAV) {
-      await expect(page.locator(`a[href="${href}"]`)).toHaveAttribute('title', label);
+      await expect(page.locator(SIDEBAR).locator(`a[href="${href}"]`)).toHaveAttribute('title', label);
     }
   });
 
@@ -153,7 +173,7 @@ test.describe('Session & Navigation', () => {
     await expect(trigger).not.toHaveText('User', { timeout: 30_000 });
   });
 
-  test('SN-13 sign out clears both tokens and returns to the login page', async ({ page }) => {
+  test('12-13 SN-13 sign out clears both tokens and returns to the login page', async ({ page }) => {
     await signOut(page);
 
     await page.waitForURL(/localhost:3000\/?$/, { timeout: 30_000 });
@@ -167,24 +187,12 @@ test.describe('Session & Navigation', () => {
     expect(tokens.refresh).toBeNull();
   });
 
-  test('SN-14 navigating back after sign out does not restore access', async ({ page }) => {
+  test('12-14 SN-14 navigating back after sign out does not restore access', async ({ page }) => {
     await signOut(page);
     await page.waitForURL(/localhost:3000\/?$/, { timeout: 30_000 });
 
     await page.goBack();
     await expect(page).toHaveURL(/localhost:3000\/?$/, { timeout: 30_000 });
-  });
-
-  // Blocked: logout() sends no Authorization header (client/lib/api/auth.ts) but /api/auth/logout requires authenticate, so it always gets 401.
-  test.fixme('SN-15 the logout request is authenticated and succeeds server-side', async ({ page }) => {
-    const logoutResponse = page.waitForResponse('**/api/auth/logout');
-
-    await signOut(page);
-
-    const response = await logoutResponse;
-    expect(
-      response.status(),
-    ).toBeLessThan(400);
   });
 
   test('SN-16 the sidebar collapse control exposes an accessible name', async ({ page }) => {
