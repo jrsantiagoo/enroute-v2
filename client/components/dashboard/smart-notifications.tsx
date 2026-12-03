@@ -140,7 +140,7 @@ export function SmartNotificationsView({
                     <div
                         className={
                             compact
-                                ? "flex max-h-48 flex-col gap-2 overflow-y-auto"
+                                ? "flex max-h-72 flex-col gap-2 overflow-y-auto"
                                 : "flex flex-col gap-3"
                         }
                     >
