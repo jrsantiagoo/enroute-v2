@@ -126,6 +126,14 @@ export default function AssignmentFormModal({
                     onSubmit={handleSubmit}
                     className="flex flex-col mt-4 gap-3"
                 >
+                    {date && (
+                        <SmartNotifications
+                            surface="route_planning"
+                            date={date}
+                            compact
+                        />
+                    )}
+
                     {/* Date Picker */}
                     <div className="flex flex-col gap-1">
                         <div className="flex gap-1 items-center">
@@ -146,13 +154,6 @@ export default function AssignmentFormModal({
                                 focus:outline-none focus:ring-2 focus:ring-primary-foreground dark:scheme-dark"
                         />
                     </div>
-
-                    {date && (
-                        <SmartNotifications
-                            surface="route_planning"
-                            date={date}
-                        />
-                    )}
 
                     {/* Selection Fields */}
                     <div className="flex flex-col gap-3">

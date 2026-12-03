@@ -4,11 +4,11 @@ import { PrismaClient } from "../src/generated/prisma/client.ts";
 const prisma = new PrismaClient();
 
 async function main() {
-    console.log("🚗 Starting vehicle seed...");
+    console.log("Starting vehicle seed...");
 
     try {
         // 1. Create vehicle makes
-        console.log("\n📋 Creating vehicle makes...");
+        console.log("\nCreating vehicle makes...");
         const makes = ["Toyota", "Honda", "Ford", "Hyundai", "Mitsubishi"];
         const createdMakes = [];
 
@@ -20,15 +20,15 @@ async function main() {
                 make = await prisma.vehicle_make.create({
                     data: { name: makeName },
                 });
-                console.log(`✅ Make created: ${makeName} (ID: ${make.id_})`);
+                console.log(`Make created: ${makeName} (ID: ${make.id_})`);
             } else {
-                console.log(`✅ Make exists: ${makeName} (ID: ${make.id_})`);
+                console.log(`Make exists: ${makeName} (ID: ${make.id_})`);
             }
             createdMakes.push(make);
         }
 
         // 2. Create vehicle models
-        console.log("\n📋 Creating vehicle models...");
+        console.log("\nCreating vehicle models...");
         const models = ["Hiace", "Civic", "Transit", "H350", "L300"];
         const createdModels = [];
 
@@ -40,9 +40,9 @@ async function main() {
                 model = await prisma.vehicle_model.create({
                     data: { name: modelName },
                 });
-                console.log(`✅ Model created: ${modelName} (ID: ${model.id_})`);
+                console.log(`Model created: ${modelName} (ID: ${model.id_})`);
             } else {
-                console.log(`✅ Model exists: ${modelName} (ID: ${model.id_})`);
+                console.log(`Model exists: ${modelName} (ID: ${model.id_})`);
             }
             createdModels.push(model);
         }
@@ -118,18 +118,18 @@ async function main() {
                     include: { vehicle_make: true, vehicle_model: true },
                 });
                 console.log(
-                    `✅ Vehicle created: ${vehicleData.plate_number} - ${vehicle.vehicle_make?.name || 'N/A'} ${vehicle.vehicle_model?.name || 'N/A'}`
+                    `Vehicle created: ${vehicleData.plate_number} - ${vehicle.vehicle_make?.name || 'N/A'} ${vehicle.vehicle_model?.name || 'N/A'}`
                 );
             } else {
                 console.log(
-                    `⏭️  Vehicle already exists: ${vehicleData.plate_number}`
+                    `Vehicle already exists: ${vehicleData.plate_number}`
                 );
             }
         }
 
-        console.log("\n✨ Vehicle seed completed successfully!");
+        console.log("\nVehicle seed completed successfully!");
     } catch (error) {
-        console.error("❌ Seed error:", error.message);
+        console.error("Seed error:", error.message);
         process.exit(1);
     } finally {
         await prisma.$disconnect();

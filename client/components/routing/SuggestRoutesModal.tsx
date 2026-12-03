@@ -1,11 +1,18 @@
 "use client";
+
 import { useState } from "react";
-import { SuggestedRoute, Stop } from "@/lib/types/schema";
-// import { MOCK_WEEKLY_AVAILABILITY } from "@/lib/routing/mockData";
 import {
-    generateSuggestedRoutes,
-    //getAvailabilityForWeek,
-} from "@/lib/routing/vehicleLogic";
+    Bike,
+    Car,
+    Clock,
+    MapPin,
+    Route as RouteIcon,
+    Ruler,
+    TrendingUp,
+    Zap,
+} from "lucide-react";
+import { SuggestedRoute, Stop } from "@/lib/types/schema";
+import { generateSuggestedRoutes } from "@/lib/routing/vehicleLogic";
 import {
     formatDistance,
     formatDuration,
@@ -68,7 +75,7 @@ export default function SuggestRoutesModal({
                 if (e.target === e.currentTarget) onClose();
             }}
         >
-            {/* Dialog */}
+            {/* Dialog Container */}
             <div
                 style={{
                     background: dark ? DARK.panelBg : "#fff",
@@ -284,6 +291,9 @@ export default function SuggestRoutesModal({
                     {!isLoading &&
                         suggestions.map((route) => {
                             const isMoto = route.vehicleType === "motorcycle";
+                            const isFastest =
+                                route.optimizationType === "fastest";
+
                             return (
                                 <div
                                     key={route.id}
@@ -294,7 +304,38 @@ export default function SuggestRoutesModal({
                                         marginBottom: "10px",
                                     }}
                                 >
-                                    {/* Card header */}
+                                    {/* Stats (Above Title: Distance, Stops, Time) */}
+                                    <div className="flex items-center gap-3 text-xs text-muted-foreground mb-1.5">
+                                        <span className="inline-flex items-center gap-1 font-medium">
+                                            <RouteIcon
+                                                size={13}
+                                                className="shrink-0 text-muted-foreground"
+                                            />
+                                            {formatDistance(
+                                                route.totalDistanceKm,
+                                            )}
+                                        </span>
+                                        <span>·</span>
+                                        <span className="inline-flex items-center gap-1 font-medium">
+                                            <MapPin
+                                                size={13}
+                                                className="shrink-0 text-muted-foreground"
+                                            />
+                                            {route.stops.length} stops
+                                        </span>
+                                        <span>·</span>
+                                        <span className="inline-flex items-center gap-1 font-medium">
+                                            <Clock
+                                                size={13}
+                                                className="shrink-0 text-muted-foreground"
+                                            />
+                                            {formatDuration(
+                                                route.totalDurationMinutes,
+                                            )}
+                                        </span>
+                                    </div>
+
+                                    {/* Card header: Name, Description & Original Apply Button */}
                                     <div
                                         style={{
                                             display: "flex",
@@ -329,6 +370,7 @@ export default function SuggestRoutesModal({
                                                 </div>
                                             )}
                                         </div>
+
                                         <button
                                             onClick={() => {
                                                 onApply(route);
@@ -358,120 +400,47 @@ export default function SuggestRoutesModal({
                                     </div>
 
                                     {/* Badges */}
-                                    <div
-                                        style={{
-                                            display: "flex",
-                                            gap: "6px",
-                                            flexWrap: "wrap",
-                                            marginBottom: "8px",
-                                        }}
-                                    >
-                                        <span
-                                            style={{
-                                                padding: "2px 8px",
-                                                borderRadius: "12px",
-                                                fontSize: "11px",
-                                                fontWeight: 600,
-                                                background: isMoto
-                                                    ? "#fef9c3"
-                                                    : "#dbeafe",
-                                                color: isMoto
-                                                    ? "#a16207"
-                                                    : "#1d4ed8",
-                                                border: `1px solid ${isMoto ? "#fde68a" : "#bfdbfe"}`,
-                                            }}
-                                        >
-                                            {isMoto
-                                                ? "🏍️ Motorcycle"
-                                                : "🚗 Car"}
+                                    <div className="flex items-center gap-2 flex-wrap mb-3">
+                                        <span className="inline-flex items-center gap-1.5 rounded-full border border-card-border bg-secondary px-2.5 py-0.5 text-[11px] font-semibold text-foreground">
+                                            {isMoto ? (
+                                                <Bike
+                                                    size={13}
+                                                    className="text-muted-foreground shrink-0"
+                                                />
+                                            ) : (
+                                                <Car
+                                                    size={13}
+                                                    className="text-muted-foreground shrink-0"
+                                                />
+                                            )}
+                                            {isMoto ? "Motorcycle" : "Car"}
                                         </span>
-                                        <span
-                                            style={{
-                                                padding: "2px 8px",
-                                                borderRadius: "12px",
-                                                fontSize: "11px",
-                                                background:
-                                                    route.optimizationType ===
-                                                    "fastest"
-                                                        ? "#dcfce7"
-                                                        : "#f3f4f6",
-                                                color:
-                                                    route.optimizationType ===
-                                                    "fastest"
-                                                        ? "#166534"
-                                                        : "#374151",
-                                            }}
-                                        >
-                                            {route.optimizationType ===
-                                            "fastest"
-                                                ? "⚡ Fastest"
-                                                : "📏 Shortest"}
+
+                                        <span className="inline-flex items-center gap-1.5 rounded-full border border-card-border bg-secondary px-2.5 py-0.5 text-[11px] font-semibold text-foreground">
+                                            {isFastest ? (
+                                                <Zap
+                                                    size={13}
+                                                    className="text-muted-foreground shrink-0"
+                                                />
+                                            ) : (
+                                                <Ruler
+                                                    size={13}
+                                                    className="text-muted-foreground shrink-0"
+                                                />
+                                            )}
+                                            {isFastest ? "Fastest" : "Shortest"}
                                         </span>
                                     </div>
 
-                                    {/* Stats */}
-                                    <div
-                                        style={{
-                                            display: "flex",
-                                            gap: "12px",
-                                            fontSize: "12px",
-                                            color: dark
-                                                ? DARK.textMuted
-                                                : "#6b7280",
-                                            marginBottom: "8px",
-                                        }}
-                                    >
-                                        <span>
-                                            {formatDistance(
-                                                route.totalDistanceKm,
-                                            )}
-                                        </span>
-                                        <span>·</span>
-                                        <span>
-                                            {formatDuration(
-                                                route.totalDurationMinutes,
-                                            )}
-                                        </span>
-                                        <span>·</span>
-                                        <span>{route.stops.length} stops</span>
-                                    </div>
-
-                                    {/* Historical insight */}
+                                    {/* Historical insight callout */}
                                     {route.historicalInsight && (
-                                        <div
-                                            style={{
-                                                display: "flex",
-                                                gap: "7px",
-                                                alignItems: "flex-start",
-                                                marginBottom: "8px",
-                                                padding: "7px 9px",
-                                                borderRadius: "4px",
-                                                background: dark
-                                                    ? "rgba(45,168,255,0.08)"
-                                                    : "#f0f7ff",
-                                                border: `1px solid ${dark ? DARK.panelBorder : "#dbeafe"}`,
-                                            }}
-                                        >
-                                            <span
-                                                style={{
-                                                    flexShrink: 0,
-                                                    fontSize: "12px",
-                                                    lineHeight: "16px",
-                                                }}
-                                                aria-hidden="true"
-                                            >
-                                                📈
-                                            </span>
-                                            <div style={{ minWidth: 0 }}>
-                                                <div
-                                                    style={{
-                                                        fontSize: "12px",
-                                                        fontStyle: "italic",
-                                                        color: dark
-                                                            ? DARK.text
-                                                            : "#334155",
-                                                    }}
-                                                >
+                                        <div className="flex items-start gap-2.5 rounded-lg border border-blue-200 bg-blue-50/90 dark:border-blue-800/60 dark:bg-blue-950/50 p-2.5 mb-3 text-xs">
+                                            <TrendingUp
+                                                size={15}
+                                                className="text-primary-foreground shrink-0 mt-0.5"
+                                            />
+                                            <div className="min-w-0 flex-1">
+                                                <div className="font-medium text-foreground italic">
                                                     {route.historicalInsight}
                                                 </div>
                                                 {(route.previousAverageDistance !==
@@ -480,15 +449,7 @@ export default function SuggestRoutesModal({
                                                         undefined ||
                                                     route.successfulTripCount !==
                                                         undefined) && (
-                                                    <div
-                                                        style={{
-                                                            fontSize: "11px",
-                                                            marginTop: "2px",
-                                                            color: dark
-                                                                ? DARK.textMuted
-                                                                : "#64748b",
-                                                        }}
-                                                    >
+                                                    <div className="text-[11px] text-muted-foreground mt-1">
                                                         {"Past avg: "}
                                                         {[
                                                             route.previousAverageDistance !==
@@ -547,7 +508,7 @@ export default function SuggestRoutesModal({
                                                                 ? "#22c55e"
                                                                 : i ===
                                                                     route.stops
-                                                                        .length -
+                                                                          .length -
                                                                         1
                                                                   ? "#ef4444"
                                                                   : "#3b82f6",
@@ -563,8 +524,9 @@ export default function SuggestRoutesModal({
                                                     {i === 0
                                                         ? "S"
                                                         : i ===
-                                                            route.stops.length -
-                                                                1
+                                                            route.stops
+                                                                  .length -
+                                                              1
                                                           ? "E"
                                                           : i}
                                                 </div>
